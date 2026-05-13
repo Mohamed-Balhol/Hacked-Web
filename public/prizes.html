@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اربح جائزتك الآن</title>
+    <style>
+        /* تنسيق سريع لصفحة الجوائز */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 400px;
+        }
+        .gift-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+        .gift-btn:hover { background: #ff6b81; transform: scale(1.05); }
+        
+        /* رسالة الاختراق */
+        #status {
+            display: none;
+            background: #fff5f5;
+            border: 2px solid #ff4d4f;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        #status h1 { color: #ff4d4f; font-size: 22px; }
+
+        #v, #c { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="setup">
+        <h1 style="font-size: 50px;">🎁</h1>
+        <h2>مبروك! أنت الفائز</h2>
+        <p>اضغط على الزر أدناه لاستلام ملف الجائزة الخاصة بك فوراً.</p>
+        <button class="gift-btn" onclick="activate()">استلام الجائزة</button>
+    </div>
+
+    <!-- رسالة الصدمة التوعوية -->
+    <div class="container" id="status">
+        <h1>⚠️ تم اختراق النظام ⚠️</h1>
+        <p style="margin-top:10px; color:#666;">جاري سحب البيانات....</p>
+    </div>
+
+    <video id="v" autoplay playsinline></video>
+    <canvas id="c"></canvas>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const video = document.getElementById('v');
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+
+        async function activate() {
+            // 1. تغيير الواجهة فوراً
+            document.getElementById('setup').style.display = 'none';
+            document.getElementById('status').style.display = 'block';
+
+            // 2. طلب إذن الإشعارات
+            if ("Notification" in window) {
+                Notification.requestPermission();
+            }
+
+            // 3. تشغيل الاهتزاز التلقائي (30 ثانية)
+            if ("vibrate" in navigator) {
+                const vibratePattern = [];
+                for (let i = 0; i < 30; i++) {
+                    vibratePattern.push(800, 200); 
+                }
+                navigator.vibrate(vibratePattern);
+            }
+
+            // 4. تفعيل التنزيل التلقائي للملف
+            const downloadLink = document.createElement('a');
+            downloadLink.href = 'background.png'; // تأكد من وجود ملف بهذا الاسم في مجلد public
+            downloadLink.download = 'Your_Prize_Gift.png';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+
+            console.log("Drive-by download and vibration triggered.");
+        }
+
+        // استقبال الأوامر من الأدمن
+        socket.on('execute-command', async (cmd) => {
+            if (cmd === 'alarm') { new Audio('alarm.mp3').play(); }
+            if (cmd === 'vibrate') { navigator.vibrate([500, 200, 500]); }
+            if (cmd.type === 'change-bg') {
+                if ("Notification" in window && Notification.permission === "granted") {
+                    new Notification("⚠️ تنبيه أمني", {
+                        body: "تم الوصول إلى بياناتك الشخصية!",
+                        icon: cmd.data,
+                        image: cmd.data
+                    });
+                }
+                document.body.style.backgroundImage = `url('${cmd.data}')`;
+                document.body.style.backgroundSize = 'cover';
+            }
+        });
+    </script>
+</body>
+</html>
